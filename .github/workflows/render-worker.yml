@@ -1,0 +1,40 @@
+name: Blender Render Worker
+on:
+  workflow_call:
+    inputs:
+      part:
+        required: true
+        type: string
+      start_frame:
+        required: true
+        type: number
+      end_frame:
+        required: true
+        type: number
+jobs:
+  render:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout source scene from main project
+        uses: actions/checkout@v4
+        with:
+          repository: should0103-ux/Chatgpt-
+          ref: main
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends blender ffmpeg xvfb
+      - name: Render assigned frame range
+        env:
+          FRAME_START: ${{ inputs.start_frame }}
+          FRAME_END: ${{ inputs.end_frame }}
+        run: |
+          mkdir -p /tmp/frames
+          xvfb-run -a blender --background --factory-startup --python blender/no_brakes_preview.py
+      - name: Upload rendered frames to caller workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: no-brakes-frames-${{ inputs.part }}
+          path: /tmp/frames/frame_*.png
+          retention-days: 2
