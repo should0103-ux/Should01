@@ -1,0 +1,28 @@
+name: Blender Asset Worker
+on:
+  workflow_call:
+    inputs:
+      part:
+        required: true
+        type: string
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout main project assets
+        uses: actions/checkout@v4
+        with:
+          repository: should0103-ux/Chatgpt-
+          ref: main
+      - name: Install Blender
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends blender
+      - name: Build assigned procedural asset
+        run: |
+          mkdir -p output
+          blender --background --python assets/no_brakes/parallel_parts.py -- "${{ inputs.part }}" "output/${{ inputs.part }}.blend"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ inputs.part }}
+          path: output/${{ inputs.part }}.blend
+          retention-days: 14
