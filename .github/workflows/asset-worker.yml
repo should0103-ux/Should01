@@ -2,13 +2,17 @@ name: Blender Asset Worker
 on:
   workflow_call:
     inputs:
-      part:
+      parts:
         required: true
         type: string
 jobs:
   build:
     runs-on: ubuntu-22.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       - name: Checkout main project assets
         uses: actions/checkout@v4
@@ -20,9 +24,9 @@ jobs:
       - name: Build assigned procedural asset
         run: |
           mkdir -p output
-          blender --background --python assets/no_brakes/parallel_parts.py -- "${{ inputs.part }}" "output/${{ inputs.part }}.blend"
+          blender --background --python assets/no_brakes/parallel_parts.py -- "${{ matrix.part }}" "output/${{ matrix.part }}.blend"
       - uses: actions/upload-artifact@v4
         with:
-          name: part-${{ inputs.part }}
-          path: output/${{ inputs.part }}.blend
+          name: part-${{ matrix.part }}
+          path: output/${{ matrix.part }}.blend
           retention-days: 14
